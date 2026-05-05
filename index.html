@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIP Tracker — Metascalp</title>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f11;
+  --surface: #17171a;
+  --surface2: #1e1e22;
+  --surface3: #26262c;
+  --border: #2e2e36;
+  --border2: #3a3a44;
+  --text: #e8e8f0;
+  --text2: #9898aa;
+  --text3: #5a5a6a;
+  --accent: #6c63ff;
+  --accent2: #8b85ff;
+  --green: #3ecf8e;
+  --green-bg: #0d2e1f;
+  --amber: #f59e0b;
+  --amber-bg: #2a1f08;
+  --blue: #60a5fa;
+  --blue-bg: #0d1f35;
+  --purple: #a78bfa;
+  --purple-bg: #1a1030;
+  --red: #f87171;
+  --red-bg: #2a0f0f;
+  --gray: #6b7280;
+  --gray-bg: #1a1a1f;
+  --teal: #2dd4bf;
+  --teal-bg: #0a2420;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Golos Text', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+
+.header { padding: 20px 28px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; position: sticky; top: 0; background: var(--bg); z-index: 100; }
+.logo { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; color: var(--accent2); background: var(--purple-bg); padding: 4px 10px; border-radius: 6px; border: 1px solid #2e2a4a; }
+.header h1 { font-size: 17px; font-weight: 600; flex: 1; }
+.save-status { font-size: 12px; font-family: 'JetBrains Mono', monospace; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); color: var(--text3); background: var(--surface); display: flex; align-items: center; gap: 6px; }
+.save-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); }
+.save-dot.saving { background: var(--amber); animation: pulse 1s infinite; }
+.save-dot.saved { background: var(--green); }
+.save-dot.error { background: var(--red); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+.stats-bar { display: grid; grid-template-columns: repeat(5,1fr); gap: 1px; background: var(--border); border-bottom: 1px solid var(--border); }
+.stat { background: var(--surface); padding: 14px 16px; text-align: center; }
+.stat-n { font-size: 24px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+.stat-l { font-size: 10px; color: var(--text3); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.06em; }
+.c-total{color:var(--text)} .c-teal{color:var(--teal)} .c-amber{color:var(--amber)} .c-blue{color:var(--blue)} .c-green{color:var(--green)}
+
+.progress-section { padding: 10px 24px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; }
+.progress-bar { flex: 1; height: 5px; background: var(--surface3); border-radius: 10px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--green)); border-radius: 10px; transition: width .5s ease; }
+.progress-label { font-size: 11px; color: var(--text3); min-width: 130px; }
+.progress-pct { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; color: var(--teal); min-width: 32px; text-align: right; }
+
+.controls { padding: 12px 24px; display: flex; gap: 8px; align-items: center; background: var(--surface); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.search-wrap { position: relative; flex: 1; min-width: 180px; }
+.search-wrap input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px 7px 32px; color: var(--text); font-family: 'Golos Text', sans-serif; font-size: 13px; outline: none; transition: border-color .15s; }
+.search-wrap input:focus { border-color: var(--accent); }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 13px; }
+select, .btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 7px 11px; color: var(--text); font-family: 'Golos Text', sans-serif; font-size: 13px; outline: none; cursor: pointer; transition: background .15s, border-color .15s; }
+select:focus { border-color: var(--accent); }
+.btn:hover { background: var(--surface3); border-color: var(--border2); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+.btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+.filter-label { font-size: 11px; color: var(--text3); }
+.view-toggle { display: flex; gap: 3px; }
+.view-btn { width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text3); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: all .15s; }
+.view-btn.active { background: var(--surface3); color: var(--text); border-color: var(--border2); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 10px; padding: 18px 24px; }
+.grid:not(.active) { display: none; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; transition: border-color .15s; }
+.card:hover { border-color: var(--border2); }
+.card.contacted { border-color: #1a3a30; }
+.card.contacted .card-header { background: #111a15; }
+
+.card-header { padding: 13px 15px 10px; display: flex; align-items: flex-start; gap: 11px; cursor: pointer; user-select: none; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; font-family: 'JetBrains Mono', monospace; }
+.card-info { flex: 1; min-width: 0; }
+.card-name { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-meta { font-size: 11px; color: var(--text3); margin-top: 1px; }
+.card-tags { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+.badge { font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+.b-open{background:var(--amber-bg);color:var(--amber);border:1px solid #3a2a08}
+.b-wip{background:var(--blue-bg);color:var(--blue);border:1px solid #0d2540}
+.b-beta{background:var(--purple-bg);color:var(--purple);border:1px solid #251540}
+.b-done{background:var(--green-bg);color:var(--green);border:1px solid #0d3020}
+.b-cant{background:var(--gray-bg);color:var(--gray);border:1px solid #252530}
+.b-bug{background:var(--red-bg);color:var(--red);border:1px solid #3a1515}
+.b-offer{background:var(--teal-bg);color:var(--teal);border:1px solid #0a2a26}
+.b-contact{background:var(--green-bg);color:var(--green);border:1px solid #0d3020}
+.b-notyet{background:var(--gray-bg);color:var(--text3);border:1px solid #252530}
+
+.card-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.icon-btn { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text3); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; transition: all .15s; }
+.icon-btn:hover { background: var(--surface3); color: var(--text); }
+.chevron-btn { font-size: 10px; color: var(--text3); transition: transform .2s; }
+.chevron-btn.open { transform: rotate(90deg); }
+
+.contact-row { padding: 0 15px 10px; display: flex; align-items: center; gap: 10px; }
+.contact-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.toggle-track { width: 30px; height: 17px; border-radius: 9px; background: var(--surface3); border: 1px solid var(--border); position: relative; transition: background .15s; }
+.toggle-track.on { background: var(--green); border-color: var(--green); }
+.toggle-thumb { width: 11px; height: 11px; border-radius: 50%; background: var(--text3); position: absolute; top: 2px; left: 2px; transition: all .15s; }
+.toggle-track.on .toggle-thumb { left: 15px; background: #fff; }
+.toggle-label { font-size: 12px; color: var(--text3); }
+.toggle-track.on + .toggle-label { color: var(--green); }
+.contact-date { font-size: 10px; color: var(--text3); margin-left: auto; font-family: 'JetBrains Mono', monospace; }
+
+.tasks-body { border-top: 1px solid var(--border); }
+.task-row { display: grid; grid-template-columns: 18px 1fr auto auto; gap: 8px; align-items: center; padding: 8px 15px; border-bottom: 1px solid var(--border); transition: background .1s; }
+.task-row:last-of-type { border-bottom: none; }
+.task-row:hover { background: var(--surface2); }
+.task-num { font-size: 11px; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+.task-text { font-size: 13px; color: var(--text); line-height: 1.35; }
+.task-text.done-text { color: var(--text3); text-decoration: line-through; }
+.status-sel { font-size: 11px; border-radius: 6px; padding: 3px 5px; }
+.add-row { padding: 8px 15px; display: flex; gap: 6px; align-items: center; border-top: 1px solid var(--border); background: var(--surface2); }
+.add-row input { flex: 1; background: var(--surface3); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; color: var(--text); font-family: 'Golos Text', sans-serif; font-size: 12px; outline: none; }
+.add-row input:focus { border-color: var(--accent); }
+.add-row select { font-size: 11px; padding: 4px 7px; }
+.btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 6px; white-space: nowrap; }
+
+.list-view { display: none; padding: 0 24px 24px; }
+.list-view.active { display: block; }
+.list-table { width: 100%; border-collapse: collapse; }
+.list-table th { text-align: left; padding: 10px 12px; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--border); font-weight: 500; }
+.list-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.list-table tr:hover td { background: var(--surface2); }
+.list-table .name-cell { font-weight: 500; color: var(--text); }
+.list-table .count-cell { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text2); text-align: center; }
+
+.toast { position: fixed; bottom: 20px; right: 20px; background: var(--surface2); border: 1px solid var(--border2); color: var(--text); padding: 10px 16px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 999; }
+.toast.show { opacity: 1; }
+.toast.success { background: var(--green-bg); border-color: #1a4a2a; color: var(--green); }
+.toast.error-t { background: var(--red-bg); border-color: #3a1515; color: var(--red); }
+
+.no-results { text-align: center; padding: 60px; color: var(--text3); font-size: 14px; grid-column: 1/-1; }
+
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 200; align-items: center; justify-content: center; }
+.modal-bg.open { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border2); border-radius: 14px; padding: 22px; width: 380px; max-width: 95vw; }
+.modal h2 { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+.modal input { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; color: var(--text); font-family: 'Golos Text', sans-serif; font-size: 14px; outline: none; margin-bottom: 10px; }
+.modal input:focus { border-color: var(--accent); }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">MS/VIP</div>
+  <h1>VIP Tracker</h1>
+  <div class="save-status" id="save-status">
+    <div class="save-dot" id="save-dot"></div>
+    <span id="save-text">Загрузка...</span>
+  </div>
+  <button class="btn btn-primary" onclick="openAddUser()">+ Пользователь</button>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-n c-total" id="s-total">0</div><div class="stat-l">Всего VIP</div></div>
+  <div class="stat"><div class="stat-n c-teal" id="s-contacted">0</div><div class="stat-l">Написано</div></div>
+  <div class="stat"><div class="stat-n c-amber" id="s-open">0</div><div class="stat-l">Открытых</div></div>
+  <div class="stat"><div class="stat-n c-blue" id="s-wip">0</div><div class="stat-l">В работе / Бета</div></div>
+  <div class="stat"><div class="stat-n c-green" id="s-done">0</div><div class="stat-l">Готово</div></div>
+</div>
+
+<div class="progress-section">
+  <span class="progress-label">Прогресс актуализации</span>
+  <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  <span class="progress-pct" id="prog-pct">0%</span>
+</div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input type="text" id="search" placeholder="Поиск по имени или задаче..." oninput="render()">
+  </div>
+  <span class="filter-label">Статус:</span>
+  <select id="f-status" onchange="render()">
+    <option value="">Все</option>
+    <option value="open">Открытые</option>
+    <option value="wip">В работе</option>
+    <option value="beta">На бете</option>
+    <option value="done">Готово</option>
+    <option value="cant">Не воспроизвести</option>
+  </select>
+  <span class="filter-label">Тип:</span>
+  <select id="f-type" onchange="render()">
+    <option value="">Все</option>
+    <option value="bug">Баги</option>
+    <option value="offer">Офферы</option>
+  </select>
+  <span class="filter-label">Написано:</span>
+  <select id="f-contact" onchange="render()">
+    <option value="">Все</option>
+    <option value="yes">Написано</option>
+    <option value="no">Ещё нет</option>
+  </select>
+  <div class="view-toggle">
+    <button class="view-btn active" id="btn-grid" onclick="setView('grid')" title="Карточки">⊞</button>
+    <button class="view-btn" id="btn-list" onclick="setView('list')" title="Список">≡</button>
+  </div>
+</div>
+
+<div class="grid active" id="grid"></div>
+<div class="list-view" id="list-view">
+  <table class="list-table">
+    <thead><tr>
+      <th>Пользователь</th>
+      <th style="text-align:center">Написано</th>
+      <th style="text-align:center">Баги</th>
+      <th style="text-align:center">Офферы</th>
+      <th style="text-align:center">Открытых</th>
+      <th style="text-align:center">Готово</th>
+      <th></th>
+    </tr></thead>
+    <tbody id="list-body"></tbody>
+  </table>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="modal-add">
+  <div class="modal">
+    <h2>Новый VIP пользователь</h2>
+    <input type="text" id="new-name" placeholder="Имя / никнейм" onkeydown="if(event.key==='Enter')saveUser()">
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Отмена</button>
+      <button class="btn btn-primary" onclick="saveUser()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  GITHUB CONFIG
+// ═══════════════════════════════════════
+const GITHUB_TOKEN = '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';
+const GITHUB_USER  = 'amiinasya';
+const GITHUB_REPO  = 'vip-tracker';
+const DATA_FILE    = 'data.json';
+const API_BASE     = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/contents/${DATA_FILE}`;
+
+// ═══════════════════════════════════════
+//  CONSTANTS
+// ═══════════════════════════════════════
+const AVATARS   = ['#1a1f3a','#1a2a2a','#2a1a1a','#1a2a1a','#2a1a2a','#1a2020','#201a2a','#2a2010'];
+const AV_TEXT   = ['#6c8fff','#3ecf8e','#f87171','#68d391','#a78bfa','#2dd4bf','#a78bfa','#f59e0b'];
+const SL        = { open:'Открыт', wip:'В работе', beta:'На бете', done:'Готово', cant:'Не воспр.' };
+
+let users = [];
+let fileSha = null;
+let saveTimer = null;
+let nextId = 1000;
+let currentView = 'grid';
+
+function uid() { return nextId++; }
+
+// ═══════════════════════════════════════
+//  DEFAULT DATA
+// ═══════════════════════════════════════
+function defaultUsers() {
+  const names = [
+    'Nikita @Hulknick','Стяжкин Анатолий','Станислав','Fahrenheit','Sevak, Gor',
+    'Pablo Veselovsky','Максимов Игорь','Metascalp buger','MS Traders',
+    'Дмитрий [Ложка мёда]','MarkSeverin','Костюк Игорь','Rafo Torosyan',
+    'Фокус-группа MS/MB','Fat Meta Camel','Garlach','Твердохлеб',
+    'Мнацаканян Норайр','Tigran Aghajanyan','SCALPINGBRO','Марат Газарян',
+    'Alik','ZC Scalping','Артём','Мотеюнас Вадим','Дмитрий Михеев',
+    'Viktory Smagorinsky','Матвеичев','Гусев Александр','SpectreTrade',
+    'Попов Иван','Ivan Russ','Nazar','Здор Глеб','Grigoryan Narek',
+    'Lovjagin Vitali','Михаил','Mikayelyan Ani','Морозов','Катковски Никита',
+    'Mirzoyan Samvel','Александр ZAN','Konstantin Klimov','Armen','Син Артур',
+    'Александр Соловьев','Контроль Качества','Axis Capital','Blue Futures',
+    'Глеб Братко','Babayan Marat','Edimus','Алена Макарова',
+    'Сергей BasedStonks','Peterson Trade','Jon Khachatryan','Minasyan Artur','Качумба'
+  ];
+  return names.map((name, i) => ({
+    id: i + 1,
+    name,
+    contacted: false,
+    contactDate: null,
+    expanded: false,
+    tasks: [],
+    colorIdx: i % AVATARS.length
+  }));
+}
+
+// ═══════════════════════════════════════
+//  GITHUB API
+// ═══════════════════════════════════════
+function setSaveStatus(state, text) {
+  const dot  = document.getElementById('save-dot');
+  const span = document.getElementById('save-text');
+  dot.className = 'save-dot' + (state ? ' ' + state : '');
+  span.textContent = text;
+}
+
+async function loadFromGitHub() {
+  setSaveStatus('saving', 'Загрузка...');
+  try {
+    const res = await fetch(API_BASE, {
+      headers: { Authorization: `token ${GITHUB_TOKEN}`, Accept: 'application/vnd.github.v3+json' }
+    });
+    if (res.status === 404) {
+      users = defaultUsers();
+      fileSha = null;
+      setSaveStatus('saved', 'Новый файл');
+      await saveToGitHub(true);
+      return;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    fileSha = json.sha;
+    const decoded = JSON.parse(atob(json.content.replace(/\n/g, '')));
+    users = decoded.users || defaultUsers();
+    nextId = Math.max(1000, ...users.map(u => u.id), ...users.flatMap(u => u.tasks.map(t => t.id || 0))) + 1;
+    setSaveStatus('saved', 'Данные загружены');
+  } catch(e) {
+    users = defaultUsers();
+    setSaveStatus('error', 'Ошибка загрузки');
+    showToast('Ошибка загрузки данных. Работаем локально.', 'error-t');
+  }
+  render();
+}
+
+async function saveToGitHub(silent) {
+  setSaveStatus('saving', 'Сохранение...');
+  try {
+    const content = btoa(unescape(encodeURIComponent(JSON.stringify({ users }, null, 2))));
+    const body = { message: 'update vip data', content };
+    if (fileSha) body.sha = fileSha;
+    const res = await fetch(API_BASE, {
+      method: 'PUT',
+      headers: {
+        Authorization: `token ${GITHUB_TOKEN}`,
+        Accept: 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    fileSha = json.content.sha;
+    setSaveStatus('saved', 'Сохранено ✓');
+    if (!silent) showToast('Сохранено в GitHub!', 'success');
+  } catch(e) {
+    setSaveStatus('error', 'Ошибка сохранения');
+    showToast('Не удалось сохранить в GitHub', 'error-t');
+  }
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  setSaveStatus('saving', 'Изменения...');
+  saveTimer = setTimeout(() => saveToGitHub(false), 1500);
+}
+
+// ═══════════════════════════════════════
+//  UI HELPERS
+// ═══════════════════════════════════════
+function initials(name) {
+  const w = name.trim().split(/[\s@_,]+/).filter(Boolean);
+  return w.length >= 2 ? (w[0][0]+w[1][0]).toUpperCase() : name.slice(0,2).toUpperCase();
+}
+
+function showToast(msg, cls) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (cls ? ' '+cls : '') + ' show';
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className = 'toast', 2200);
+}
+
+function copyUserList(uid_) {
+  const u = users.find(x => x.id === uid_);
+  if (!u) return;
+  const bugs   = u.tasks.filter(t => t.type === 'bug');
+  const offers = u.tasks.filter(t => t.type === 'offer');
+  const lines  = [`📋 ${u.name} — актуальный список:\n`];
+  if (bugs.length)   { lines.push('🐛 Баги:');   bugs.forEach((t,i)   => lines.push(`${i+1}. ${t.text} — ${SL[t.status]}`)); }
+  if (offers.length) { if(bugs.length)lines.push(''); lines.push('💡 Офферы:'); offers.forEach((t,i) => lines.push(`${i+1}. ${t.text} — ${SL[t.status]}`)); }
+  if (!bugs.length && !offers.length) lines.push('Задач пока нет.');
+  navigator.clipboard.writeText(lines.join('\n'))
+    .then(() => showToast('Список скопирован!', 'success'))
+    .catch(() => showToast('Скопируй вручную'));
+}
+
+function updateStats() {
+  const all = users.flatMap(u => u.tasks);
+  const contacted = users.filter(u => u.contacted).length;
+  document.getElementById('s-total').textContent     = users.length;
+  document.getElementById('s-contacted').textContent = contacted;
+  document.getElementById('s-open').textContent      = all.filter(t => t.status==='open').length;
+  document.getElementById('s-wip').textContent       = all.filter(t => t.status==='wip'||t.status==='beta').length;
+  document.getElementById('s-done').textContent      = all.filter(t => t.status==='done').length;
+  const pct = users.length ? Math.round(contacted/users.length*100) : 0;
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-pct').textContent  = pct+'%';
+}
+
+// ═══════════════════════════════════════
+//  ACTIONS
+// ═══════════════════════════════════════
+function toggleContact(uid_) {
+  const u = users.find(x => x.id===uid_);
+  if (!u) return;
+  u.contacted   = !u.contacted;
+  u.contactDate = u.contacted ? new Date().toLocaleDateString('ru-RU') : null;
+  scheduleSave(); render();
+}
+
+function toggleExpand(uid_) {
+  const u = users.find(x => x.id===uid_);
+  if (u) u.expanded = !u.expanded;
+  render();
+}
+
+function changeStatus(uid_, tid, val) {
+  const u = users.find(x => x.id===uid_);
+  if (!u) return;
+  const t = u.tasks.find(x => x.id===tid);
+  if (t) { t.status=val; scheduleSave(); updateStats(); }
+}
+
+function addTask(uid_) {
+  const inp = document.getElementById('nt-'+uid_);
+  const sel = document.getElementById('ntt-'+uid_);
+  if (!inp||!inp.value.trim()) return;
+  const u = users.find(x => x.id===uid_);
+  if (!u) return;
+  u.tasks.push({ id: uid(), text: inp.value.trim(), type: sel.value, status: 'open' });
+  inp.value = '';
+  scheduleSave(); render();
+}
+
+function deleteUser(uid_) {
+  if (!confirm('Удалить пользователя?')) return;
+  users = users.filter(x => x.id!==uid_);
+  scheduleSave(); render();
+}
+
+function openAddUser()  { document.getElementById('modal-add').classList.add('open'); document.getElementById('new-name').focus(); }
+function closeModal()   { document.getElementById('modal-add').classList.remove('open'); }
+function saveUser() {
+  const name = document.getElementById('new-name').value.trim();
+  if (!name) return;
+  users.push({ id: uid(), name, contacted:false, contactDate:null, expanded:false, tasks:[], colorIdx: users.length % AVATARS.length });
+  document.getElementById('new-name').value = '';
+  closeModal(); scheduleSave(); render();
+}
+
+function setView(v) {
+  currentView = v;
+  document.getElementById('grid').classList.toggle('active', v==='grid');
+  document.getElementById('list-view').classList.toggle('active', v==='list');
+  document.getElementById('btn-grid').classList.toggle('active', v==='grid');
+  document.getElementById('btn-list').classList.toggle('active', v==='list');
+  render();
+}
+
+// ═══════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════
+function getFiltered() {
+  const search   = document.getElementById('search').value.toLowerCase();
+  const fStatus  = document.getElementById('f-status').value;
+  const fType    = document.getElementById('f-type').value;
+  const fContact = document.getElementById('f-contact').value;
+  return users.filter(u => {
+    if (fContact==='yes' && !u.contacted) return false;
+    if (fContact==='no'  &&  u.contacted) return false;
+    if (search && !u.name.toLowerCase().includes(search) && !u.tasks.some(t=>t.text.toLowerCase().includes(search))) return false;
+    if (fStatus && !u.tasks.some(t=>t.status===fStatus)) return false;
+    if (fType   && !u.tasks.some(t=>t.type===fType))     return false;
+    return true;
+  });
+}
+
+function scls(s) { return {open:'b-open',wip:'b-wip',beta:'b-beta',done:'b-done',cant:'b-cant'}[s]||'b-open'; }
+
+function renderGrid(filtered) {
+  const grid = document.getElementById('grid');
+  if (!filtered.length) { grid.innerHTML='<div class="no-results">Пользователи не найдены</div>'; return; }
+  grid.innerHTML = filtered.map(u => {
+    const ci    = u.colorIdx || 0;
+    const bugs  = u.tasks.filter(t=>t.type==='bug');
+    const offs  = u.tasks.filter(t=>t.type==='offer');
+    const doneN = u.tasks.filter(t=>t.status==='done').length;
+    const openN = u.tasks.filter(t=>t.status==='open').length;
+    const wipN  = u.tasks.filter(t=>t.status==='wip'||t.status==='beta').length;
+    const taskHtml = u.expanded ? u.tasks.map((t,i)=>`
+      <div class="task-row">
+        <span class="task-num">${i+1}</span>
+        <span class="task-text${t.status==='done'?' done-text':''}">${t.text}</span>
+        <span class="badge ${t.type==='bug'?'b-bug':'b-offer'}">${t.type==='bug'?'Баг':'Оффер'}</span>
+        <select class="status-sel ${scls(t.status)}" onchange="changeStatus(${u.id},${t.id},this.value)">
+          ${['open','wip','beta','done','cant'].map(s=>`<option value="${s}"${t.status===s?' selected':''}>${SL[s]}</option>`).join('')}
+        </select>
+      </div>`).join('') : '';
+
+    return `<div class="card${u.contacted?' contacted':''}">
+      <div class="card-header" onclick="toggleExpand(${u.id})">
+        <div class="avatar" style="background:${AVATARS[ci]};color:${AV_TEXT[ci]}">${initials(u.name)}</div>
+        <div class="card-info">
+          <div class="card-name">${u.name}</div>
+          <div class="card-meta">${u.tasks.length} задач${u.contactDate?' · '+u.contactDate:''}</div>
+          <div class="card-tags">
+            ${bugs.length?`<span class="badge b-bug">${bugs.length} баг${bugs.length===1?'':'а'}</span>`:''}
+            ${offs.length?`<span class="badge b-offer">${offs.length} оффер${offs.length===1?'':'а'}</span>`:''}
+            ${openN?`<span class="badge b-open">${openN} откр.</span>`:''}
+            ${wipN?`<span class="badge b-wip">${wipN} в работе</span>`:''}
+            ${doneN?`<span class="badge b-done">${doneN} готово</span>`:''}
+          </div>
+        </div>
+        <div class="card-actions" onclick="event.stopPropagation()">
+          <button class="icon-btn" title="Скопировать список" onclick="copyUserList(${u.id})">⎘</button>
+          <button class="icon-btn" title="Удалить" onclick="deleteUser(${u.id})">×</button>
+        </div>
+        <span class="chevron-btn${u.expanded?' open':''}">▶</span>
+      </div>
+      <div class="contact-row" onclick="event.stopPropagation()">
+        <div class="contact-toggle" onclick="toggleContact(${u.id})">
+          <div class="toggle-track${u.contacted?' on':''}"><div class="toggle-thumb"></div></div>
+          <span class="toggle-label">Написано в Telegram</span>
+        </div>
+        ${u.contactDate?`<span class="contact-date">${u.contactDate}</span>`:''}
+      </div>
+      ${u.expanded?`<div class="tasks-body">
+        ${taskHtml}
+        <div class="add-row">
+          <input type="text" placeholder="Добавить задачу..." id="nt-${u.id}" onkeydown="if(event.key==='Enter')addTask(${u.id})">
+          <select id="ntt-${u.id}"><option value="bug">Баг</option><option value="offer">Оффер</option></select>
+          <button class="btn btn-sm" onclick="addTask(${u.id})">+</button>
+        </div>
+      </div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderList(filtered) {
+  document.getElementById('list-body').innerHTML = filtered.map(u => {
+    const bugs  = u.tasks.filter(t=>t.type==='bug').length;
+    const offs  = u.tasks.filter(t=>t.type==='offer').length;
+    const openN = u.tasks.filter(t=>t.status==='open').length;
+    const doneN = u.tasks.filter(t=>t.status==='done').length;
+    return `<tr>
+      <td class="name-cell">${u.name}</td>
+      <td style="text-align:center"><span class="badge ${u.contacted?'b-contact':'b-notyet'}" style="cursor:pointer" onclick="toggleContact(${u.id})">${u.contacted?'✓ Да':'— Нет'}</span></td>
+      <td class="count-cell">${bugs||'—'}</td>
+      <td class="count-cell">${offs||'—'}</td>
+      <td class="count-cell">${openN||'—'}</td>
+      <td class="count-cell">${doneN||'—'}</td>
+      <td><button class="btn btn-sm" onclick="copyUserList(${u.id})">⎘</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function render() {
+  const f = getFiltered();
+  updateStats();
+  if (currentView==='grid') renderGrid(f);
+  else renderList(f);
+}
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+document.getElementById('modal-add').addEventListener('click', function(e){ if(e.target===this)closeModal(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape')closeModal(); });
+
+loadFromGitHub();
+</script>
+</body>
+</html>
